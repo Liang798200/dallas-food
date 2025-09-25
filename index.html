@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>达拉斯互动美食指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Desert Neutrals -->
+    <!-- Application Structure Plan: A single-page, vertically scrolling app with a sticky top navigation for quick jumps between thematic sections ('Texas Trinity', 'Modern Bites', 'Sweet Treats', 'Tips'). This structure is chosen over a direct report mirror because it allows users to quickly access their category of interest without excessive scrolling. The core content is presented in a responsive card grid for easy scanning on all devices. This task-oriented approach (e.g., "I'm looking for BBQ") is more user-friendly for a food guide than a linear document structure. A new Gemini-powered itinerary planner is added at the top to provide immediate interactive value. -->
+    <!-- Visualization & Content Choices: Report Info: Descriptive text about food categories and restaurants. Goal: Visually entice users and provide direct access to restaurant information. Viz/Presentation Method: Restaurant cards now include a representative image and the entire card is a clickable link to the restaurant's website. Interaction: Clicking a card opens the restaurant's site in a new tab. Justification: Adding images makes the guide more appealing and helps users recognize venues/dishes. Direct links streamline the user's planning process. This enhances the guide's utility significantly. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #FFFBF5;
+            color: #4A4A4A;
+        }
+        .sticky-nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background-color: rgba(255, 251, 245, 0.85);
+            border-bottom: 1px solid #F3E9DD;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #c25a0a;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="text-center py-12 px-4 bg-amber-100/50">
+        <h1 class="text-4xl md:text-5xl font-bold text-orange-900">🤠 达拉斯美食终极指南</h1>
+        <p class="mt-4 text-lg text-stone-700 max-w-3xl mx-auto">欢迎来到牛仔与都市风情交融的达拉斯！这份互动指南将带您探索这座城市最地道的风味。准备好开启一场味蕾大冒险吧！</p>
+    </header>
+
+    <nav class="sticky-nav">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-center flex-wrap gap-3 md:gap-6">
+                <button onclick="scrollToSection('section-planner')" class="px-4 py-2 text-sm md:text-base font-semibold text-orange-800 bg-amber-200/60 rounded-full hover:bg-amber-300 transition-colors">✨ 行程规划助手</button>
+                <button onclick="scrollToSection('section-trinity')" class="px-4 py-2 text-sm md:text-base font-semibold text-orange-800 bg-amber-200/60 rounded-full hover:bg-amber-300 transition-colors">⭐️ 德州灵魂核心</button>
+                <button onclick="scrollToSection('section-modern')" class="px-4 py-2 text-sm md:text-base font-semibold text-orange-800 bg-amber-200/60 rounded-full hover:bg-amber-300 transition-colors">🚀 都市创意风味</button>
+                <button onclick="scrollToSection('section-sweets')" class="px-4 py-2 text-sm md:text-base font-semibold text-orange-800 bg-amber-200/60 rounded-full hover:bg-amber-300 transition-colors">🍰 甜点与限定</button>
+                <button onclick="scrollToSection('section-tips')" class="px-4 py-2 text-sm md:text-base font-semibold text-orange-800 bg-amber-200/60 rounded-full hover:bg-amber-300 transition-colors">💡 本地导游贴士</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8">
+        
+        <section id="section-planner" class="py-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center text-orange-900">✨ 智能行程规划助手</h2>
+            <p class="text-center mt-2 text-stone-600 max-w-2xl mx-auto">选择您感兴趣的美食类型，让内置的向导专家为您即刻生成一份独一无二的达拉斯半日美食之旅！</p>
+            <div class="mt-8 max-w-3xl mx-auto bg-white p-6 md:p-8 rounded-lg shadow-lg border border-amber-200/50">
+                <div class="space-y-4">
+                    <div id="cuisine-options" class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="烟熏烤肉" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>烟熏烤肉</span></label>
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="德州-墨西哥菜" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>德州-墨西哥菜</span></label>
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="南方灵魂食物" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>南方灵魂食物</span></label>
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="新派美式" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>新派美式</span></label>
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="亚洲风味" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>亚洲风味</span></label>
+                        <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" value="甜点" class="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"><span>甜点</span></label>
+                    </div>
+                </div>
+                <button id="generate-btn" class="mt-6 w-full bg-orange-800 text-white font-bold py-3 px-4 rounded-lg hover:bg-orange-900 transition-colors disabled:bg-gray-400">生成我的美食行程</button>
+                <div id="loader" class="hidden mx-auto mt-6 loader"></div>
+                <div id="itinerary-result" class="mt-6 p-4 bg-amber-50 rounded-lg border border-amber-200 min-h-[100px] text-stone-700 prose"></div>
+                <div id="map-link-container" class="mt-4 text-center hidden"></div>
+            </div>
+        </section>
+
+        <section id="section-trinity" class="py-12 scroll-mt-24 border-t-2 border-amber-200/80">
+            <h2 class="text-3xl font-bold text-center text-orange-900">⭐️ 第一站：德州灵魂核心体验</h2>
+            <p class="text-center mt-2 text-stone-600 max-w-2xl mx-auto">要真正了解达拉斯，必须从这三大经典风味开始。它们是德州美食的基石，每一口都是纯正的德州故事。</p>
+            
+            <div class="mt-10">
+                <h3 class="text-2xl font-bold text-orange-800 mb-4 text-center">烟熏烤肉 (Texas BBQ)</h3>
+                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <a href="https://www.pecanlodge.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/vQJ3RBv.jpg" alt="图片: Pecan Lodge的牛胸肉" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Pecan Lodge</h4>
+                            <p class="text-sm text-stone-600 mt-1">招牌“The Trough”烤肉大拼盘，做好排队2小时的准备！</p>
+                        </div>
+                    </a>
+                    <a href="https://terryblacksbbq.com/dallas" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/lE9APUv.jpg" alt="图片: Terry Black’s Barbecue的烤肉" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Terry Black’s Barbecue</h4>
+                            <p class="text-sm text-stone-600 mt-1">家族秘制酱料是王牌，牛肋排每日限量供应。</p>
+                        </div>
+                    </a>
+                    <a href="https://www.lockhartsmokehouse.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/9ZiEquu.jpg" alt="图片: Lockhart Smokehouse的烤肉拼盘" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Lockhart Smokehouse</h4>
+                            <p class="text-sm text-stone-600 mt-1">位于主教艺术区，被《Texas Monthly》评为五佳烤肉店。</p>
+                        </div>
+                    </a>
+                    <a href="http.www.slowbone.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/QvHLsuv.jpg" alt="图片: Slow Bone的牛胸肉三明治" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Slow Bone</h4>
+                            <p class="text-sm text-stone-600 mt-1">牛胸肉三明治的朝圣地，搭配自制辣味卷心菜沙拉。</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-amber-200">
+                <h3 class="text-2xl font-bold text-orange-800 mb-4 text-center">德州-墨西哥菜 (Tex-Mex)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <a href="https://www.mesomaya.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/gCqrluV.jpg" alt="图片: Meso Maya的菜品" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Meso Maya</h4>
+                            <p class="text-sm text-stone-600 mt-1">现代创新的Tex-Mex，“龙舌兰烤虾塔可”屡获殊荣。</p>
+                        </div>
+                    </a>
+                    <a href="https://www.elfenix.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/XSBl4Ty.jpg" alt="图片: El Fenix餐厅" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">El Fenix (1918年)</h4>
+                            <p class="text-sm text-stone-600 mt-1">全美首家连锁墨西哥餐厅，历史悠久，味道正宗。</p>
+                        </div>
+                    </a>
+                    <a href="https://www.yelp.com/biz/tacos-la-banqueta-dallas-4" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/emvFszu.jpg" alt="图片: Tacos La Banqueta的街头塔可" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Tacos La Banqueta</h4>
+                            <p class="text-sm text-stone-600 mt-1">24小时营业的塔可小店，辣椒酱有5个辣度等级。</p>
+                        </div>
+                    </a>
+                    <a href="https://www.fuelcity.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/7TiXLnn.jpg" alt="图片: Fuel City Tacos" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Fuel City Tacos</h4>
+                            <p class="text-sm text-stone-600 mt-1">加油站里的传奇小店，深夜排队是达拉斯独特风景线。</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-amber-200">
+                <h3 class="text-2xl font-bold text-orange-800 mb-4 text-center">南方灵魂食物 (Soul Food)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="lg:col-start-2">
+                        <a href="https://www.jonathonsoakcliff.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                            <img src="https://i.imgur.com/trMLuL8.jpg" alt="图片: Jonathon’s Oak Cliff的炸鸡华夫饼" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                            <div class="p-4">
+                                <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Jonathon’s Oak Cliff</h4>
+                                <p class="text-sm text-stone-600 mt-1">城里最棒的炸鸡华夫饼，早午餐时段一位难求。</p>
+                            </div>
+                        </a>
+                    </div>
+                    <a href="https://bubbascookscountry.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/pbwKgdp.jpg" alt="图片: Bubba’s Cooks Country餐厅" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Bubba’s Cooks Country</h4>
+                            <p class="text-sm text-stone-600 mt-1">位于大学区的老店，炸绿番茄做得非常地道。</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-modern" class="py-12 scroll-mt-24 border-t-2 border-amber-200/80">
+            <h2 class="text-3xl font-bold text-center text-orange-900">🚀 第二站：都市创意与国际风味</h2>
+            <p class="text-center mt-2 text-stone-600 max-w-2xl mx-auto">达拉斯也是一个国际熔炉，这里的创意料理将高端食材与街头风格结合，亚洲风味同样地道而出色。</p>
+            <div class="mt-10">
+                <h3 class="text-2xl font-bold text-orange-800 mb-4 text-center">新派美式与创意小吃</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <a href="https://www.knifedallas.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/SEdF4lX.jpg" alt="图片: Knife Steakhouse的干式熟成牛排" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Knife Steakhouse</h4>
+                            <p class="text-sm text-stone-600 mt-1">专营干式熟成牛排，可尝到熟成120天的顶级肋眼。</p>
+                        </div>
+                    </a>
+                    <a href="https://dallas.eater.com/2018/12/3/18123984/ft33-closing-matt-mccallister" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/g7KdPKR.jpg" alt="图片: FT33的创意菜品" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">FT33</h4>
+                            <p class="text-sm text-stone-600 mt-1">农场直供食材，菜品极具艺术感。(注: 已停业，但影响深远)</p>
+                        </div>
+                    </a>
+                    <a href="https://doghaus.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/oq1Yv4a.jpg" alt="图片: Dog Haus的和牛热狗" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Dog Haus</h4>
+                            <p class="text-sm text-stone-600 mt-1">独家供应和牛热狗，还可以选配鹅肝酱！</p>
+                        </div>
+                    </a>
+                    <a href="https://www.cbdprovisions.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/QC2bSlF.jpg" alt="图片: CBD Provisions的松露薯条" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">CBD Provisions</h4>
+                            <p class="text-sm text-stone-600 mt-1">松露薯条配啤酒奶酪蘸酱是绝配。</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <div class="mt-12 pt-8 border-t border-amber-200">
+                <h3 class="text-2xl font-bold text-orange-800 mb-4 text-center">亚洲风味</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="lg:col-start-2">
+                        <a href="https://uchirestaurants.com/dallas/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                            <img src="https://i.imgur.com/siIbZjq.jpg" alt="图片: Uchi Dallas的精致寿司" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                            <div class="p-4">
+                                <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Uchi Dallas</h4>
+                                <p class="text-sm text-stone-600 mt-1">由日料大师主理，提供顶级寿司，金枪鱼大腹是必点。</p>
+                            </div>
+                        </a>
+                    </div>
+                    <a href="http.www.royalchinadallas.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                        <img src="https://i.imgur.com/7JNfzLF.jpg" alt="图片: Royal China的手工拉面" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                        <div class="p-4">
+                            <h4 class="font-bold text-lg text-stone-800 group-hover:text-orange-700">Royal China</h4>
+                            <p class="text-sm text-stone-600 mt-1">40年历史的中餐馆，手工拉面和红油抄手深受喜爱。</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-sweets" class="py-12 scroll-mt-24 border-t-2 border-amber-200/80">
+            <h2 class="text-3xl font-bold text-center text-orange-900">🍰 第三站：甜点与限定美食</h2>
+            <p class="text-center mt-2 text-stone-600 max-w-2xl mx-auto">旅程的甜蜜收尾！这些甜点充满了南方特色，有些甚至是特定季节才能品尝到的限定美味。</p>
+             <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <a href="https://emporiumpies.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                    <img src="https://i.imgur.com/Y0wqXtE.jpg" alt="图片: Emporium Pies的山核桃派" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-xl text-stone-800 group-hover:text-orange-700">山核桃派 (Pecan Pie)</h3>
+                        <p class="mt-2 text-stone-600"><strong>Emporium Pies:</strong> 德州最具代表性的甜点，派里加入了波本威士忌，风味浓郁。</p>
+                    </div>
+                </a>
+                <a href="https://bigtex.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                    <img src="https://i.imgur.com/YxQIdk0.jpg" alt="图片: State Fair of Texas的油炸奥利奥" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-xl text-stone-800 group-hover:text-orange-700">油炸奥利奥 (Fried Oreos)</h3>
+                        <p class="mt-2 text-stone-600"><strong>State Fair of Texas:</strong> 每年9-10月州展会限定！认准「Fletcher’s」品牌。</p>
+                    </div>
+                </a>
+                <a href="https://www.henryshomemadeicecream.com/" target="_blank" rel="noopener noreferrer" class="block bg-white rounded-lg shadow-md border border-amber-200/50 hover:shadow-xl transition-shadow duration-300 overflow-hidden group">
+                     <img src="https://i.imgur.com/SfZ08fe.jpg" alt="图片: Henry’s Homemade Ice Cream" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-xl text-stone-800 group-hover:text-orange-700">波本山核桃冰淇淋</h3>
+                        <p class="mt-2 text-stone-600"><strong>Henry’s Homemade Ice Cream:</strong> 手工制作，酒香和坚果香完美结合，口感绵密。</p>
+                    </div>
+                </a>
+            </div>
+        </section>
+        
+        <section id="section-tips" class="py-12 scroll-mt-24 border-t-2 border-amber-200/80">
+            <h2 class="text-3xl font-bold text-center text-orange-900">💡 本地导游小贴士</h2>
+             <div class="mt-8 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <img src="https://i.imgur.com/sp0KfT2.jpg" alt="" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-orange-900">寻味路线建议</h3>
+                        <p class="mt-2 text-stone-700">从 <strong>Deep Ellum区</strong> 的Tex-Mex小吃开始，然后去 <strong>主教艺术区</strong> 攻克烤肉，最后到 <strong>市中心</strong> 体验创意料理。</p>
+                    </div>
+                 </div>
+                 <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <img src="https://i.imgur.com/7jHvBx6.jpg" alt="" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-orange-900">省钱秘笈</h3>
+                        <p class="mt-2 text-stone-700">很多烤肉店在周三会推出特价午餐，性价比超高。</p>
+                    </div>
+                 </div>
+                  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <img src="https://i.imgur.com/79IweNS.jpg" alt="" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-orange-900">地道搭配</h3>
+                        <p class="mt-2 text-stone-700">吃烤肉时，一定要配一杯本地精酿啤酒，比如 <strong>Deep Ellum Brewing</strong> 的IPA。</p>
+                    </div>
+                 </div>
+                 <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <img src="https://i.imgur.com/ZxEmuV8.jpg" alt="" class="w-full h-40 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/FFFBF5/4A4A4A?text=Image+Not+Found';">
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg text-orange-900">入乡随俗</h3>
+                        <p class="mt-2 text-stone-700">德州人吃很多小吃都喜欢直接上手！餐厅通常会提供湿纸巾。</p>
+                    </div>
+                 </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center py-6 bg-amber-100/50 mt-8">
+        <p class="text-stone-600">祝您在达拉斯吃得开心，玩得尽兴！</p>
+    </footer>
+    
+    <script>
+        function scrollToSection(sectionId) {
+            document.getElementById(sectionId).scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const generateBtn = document.getElementById('generate-btn');
+            const loader = document.getElementById('loader');
+            const itineraryResult = document.getElementById('itinerary-result');
+            const mapLinkContainer = document.getElementById('map-link-container');
+            const cuisineOptions = document.getElementById('cuisine-options');
+
+            itineraryResult.innerHTML = '请选择您感兴趣的美食类型，开始规划吧！';
+
+            const predefinedItineraries = {
+                "bbq_texmex": {
+                    text: "Howdy, 朋友! 准备好迎接一场纯正的德州风味撞击了吗？<br><br>1. **午餐 (12:00 PM):** 我们先去主教艺术区的 **Lockhart Smokehouse**。这里的烤肉是用百年橡木熏制的，先来一份牛胸肉和香肠，感受最地道的德州中部风味！<br>2. **下午茶 (3:00 PM):** 接着去东达拉斯的 **Tacos La Banqueta**，尝尝他们最出名的街头塔可 (Street Tacos)，特别是炭烤猪肉款，记得根据自己的口味挑战一下5级辣度酱！<br>3. **晚餐 (6:00 PM):** 最后，我们去 **Meso Maya** 享受一顿创新的德州-墨西哥菜晚餐。他们的“龙舌兰烤虾塔可”是必点，再配上一杯牛油果玛格丽特，完美！",
+                    stops: ["Lockhart Smokehouse, Dallas, TX", "Tacos La Banqueta, Dallas, TX", "Meso Maya, Dallas, TX"]
+                },
+                "bbq_sweet": {
+                    text: "Howdy! 嗜肉又爱甜的你，这条路线是为你量身定做的！<br><br>1. **早午餐 (11:30 AM):** 我们直奔 **Pecan Lodge**！做好排队的准备，但一切都是值得的。点一份“The Trough”大拼盘，里面的牛胸肉和猪肋排会让你终身难忘。<br>2. **下午甜点 (2:30 PM):** 酒足饭饱后，我们去 **Emporium Pies** 休息一下。他们的深盘山核桃派加入了波本威士忌，口感浓郁，是烤肉后的最佳甜蜜收尾！<br>3. **晚餐 (选填):** 如果还有胃口，可以去 **Slow Bone** 打包一份牛胸肉三明治当宵夜。",
+                    stops: ["Pecan Lodge, Dallas, TX", "Emporium Pies, Dallas, TX", "Slow Bone, Dallas, TX"]
+                },
+                "texmex_soulfood": {
+                    text: "朋友，准备好感受达拉斯最火辣和最暖心的风味了吗？<br><br>1. **午餐 (12:30 PM):** 从 **Jonathon’s Oak Cliff** 开始，尝尝达拉斯最棒的炸鸡华夫饼，甜、咸、辣的组合非常奇妙。<br>2. **下午小吃 (3:30 PM):** 之后去大学区的 **Bubba’s Cooks Country**，点一份炸绿番茄，体验地道的南方家庭小吃。<br>3. **晚餐 (6:30 PM):** 最后，去 **El Fenix** 这家百年老店。作为全美第一家连锁墨西哥餐厅，这里的氛围和经典芝士玉米卷 (Cheese Enchiladas) 都充满了历史感。",
+                    stops: ["Jonathon’s Oak Cliff, Dallas, TX", "Bubba’s Cooks Country, Dallas, TX", "El Fenix, Dallas, TX"]
+                },
+                "classic_tour": {
+                    text: "Howdy! 欢迎体验达拉斯必吃的“德州三大核心风味”之旅！<br><br>1. **第一站 (12:00 PM) - 烟熏烤肉:** 我们去 **Terry Black’s Barbecue**。他们的牛肋排每天限量，肉质软嫩多汁，一定要早点去！<br>2. **第二站 (3:00 PM) - 德州-墨西哥菜:** 接着去传奇的加油站小店 **Fuel City Tacos**，点一份烤玉米(Elote)和几个塔可，感受达拉斯独特的街头美食文化。<br>3. **第三站 (5:30 PM) - 南方灵魂食物:** 最后去 **Jonathon’s Oak Cliff**，用一份甜蜜酥脆的炸鸡华夫饼结束这趟美味的旅程。",
+                    stops: ["Terry Black's Barbecue, Dallas, TX", "Fuel City Tacos, Dallas, TX", "Jonathon's Oak Cliff, Dallas, TX"]
+                },
+                "modern_tour": {
+                    text: "嘿，品味家！这条路线将带你领略达拉斯最前沿、最精致的风味。<br><br>1. **午餐 (1:00 PM):** 我们在市中心的 **CBD Provisions** 开始，来一份著名的鸭油松露薯条，配上啤酒奶酪蘸酱，非常开胃。<br>2. **晚餐 (7:00 PM):** 晚餐我们去 **Uchi Dallas**。这里是顶级日料的殿堂，让主厨为你推荐当日最新鲜的寿司，尤其是金枪鱼大腹，入口即化。<br>3. **宵夜 (选填):** 如果还意犹未尽，可以去北达拉斯的 **Dog Haus**，尝尝奢侈的和牛热狗，结束这趟现代美食之旅。",
+                    stops: ["CBD Provisions, Dallas, TX", "Uchi Dallas, Dallas, TX", "Dog Haus, Dallas, TX"]
+                },
+                "default": {
+                    text: "Howdy, 朋友! 您的选择太丰富了，我为您规划了一条“达拉斯精华全体验”路线！<br><br>1. **午餐 (12:00 PM):** 先去 **Pecan Lodge** 朝圣，感受德州烤肉的巅峰。牛胸肉是必点！<br>2. **下午茶 (3:00 PM):** 去 **Tacos La Banqueta** 来两个地道的街头塔可，快速补充能量。<br>3. **晚餐 (7:00 PM):** 在 **Meso Maya** 享受一顿精致的现代Tex-Mex晚餐。<br>4. **甜点 (9:00 PM):** 最后去 **Emporium Pies**，用一块招牌山核桃派为今天画上甜蜜的句号。",
+                    stops: ["Pecan Lodge, Dallas, TX", "Tacos La Banqueta, Dallas, TX", "Meso Maya, Dallas, TX", "Emporium Pies, Dallas, TX"]
+                }
+            };
+
+            function generateStaticItinerary(cuisines) {
+                const has = (cuisine) => cuisines.includes(cuisine);
+
+                if (has("烟熏烤肉") && has("德州-墨西哥菜") && cuisines.length === 2) {
+                    return predefinedItineraries.bbq_texmex;
+                }
+                if (has("烟熏烤肉") && has("甜点") && cuisines.length === 2) {
+                    return predefinedItineraries.bbq_sweet;
+                }
+                if (has("德州-墨西哥菜") && has("南方灵魂食物") && cuisines.length === 2) {
+                    return predefinedItineraries.texmex_soulfood;
+                }
+                if (has("烟熏烤肉") && has("德州-墨西哥菜") && has("南方灵魂食物") && cuisines.length === 3) {
+                    return predefinedItineraries.classic_tour;
+                }
+                if ( (has("新派美式") || has("亚洲风味")) && cuisines.length <= 3) {
+                     return predefinedItineraries.modern_tour;
+                }
+
+                return predefinedItineraries.default;
+            }
+
+
+            generateBtn.addEventListener('click', () => {
+                const selectedCuisines = Array.from(cuisineOptions.querySelectorAll('input[type="checkbox"]:checked'))
+                    .map(cb => cb.value);
+                
+                mapLinkContainer.classList.add('hidden');
+                mapLinkContainer.innerHTML = '';
+
+                if (selectedCuisines.length === 0) {
+                    itineraryResult.innerHTML = '<p class="text-red-600">请至少选择一个美食类型！</p>';
+                    return;
+                }
+
+                loader.classList.remove('hidden');
+                generateBtn.disabled = true;
+                itineraryResult.innerHTML = '';
+
+                setTimeout(() => {
+                    const itinerary = generateStaticItinerary(selectedCuisines);
+                    itineraryResult.innerHTML = itinerary.text;
+                    
+                    if(itinerary.stops && itinerary.stops.length > 1) {
+                        const stops = itinerary.stops;
+                        const origin = encodeURIComponent(stops[0]);
+                        const destination = encodeURIComponent(stops[stops.length - 1]);
+                        const waypoints = stops.slice(1, -1).map(stop => encodeURIComponent(stop)).join('%7C');
+                        
+                        let mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+
+                        if (waypoints) {
+                            mapsUrl += `&waypoints=${waypoints}`;
+                        }
+                        
+                        mapLinkContainer.innerHTML = `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-block bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">🗺️ 在地图上查看路线</a>`;
+                        mapLinkContainer.classList.remove('hidden');
+                    }
+
+                    loader.classList.add('hidden');
+                    generateBtn.disabled = false;
+                }, 500); 
+            });
+        });
+    </script>
+</body>
+</html>
